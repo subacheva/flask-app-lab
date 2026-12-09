@@ -1,6 +1,10 @@
 from datetime import datetime, timedelta
+from io import BytesIO
+from pathlib import Path
+from urllib.request import Request, urlopen
 
 from sqlalchemy import select
+from PIL import Image
 
 from app.extensions import db
 from app.models import Achievement, Bookmark, Comment, Follow, Like, Notification, Profile, User, UserAchievement
@@ -30,11 +34,79 @@ BOOKS = [
 
 NAMES = ["marko", "sofiia", "lev", "marta", "ostap", "iryna", "taras", "zlata", "nazar"]
 DISPLAY_NAMES = ["Марко", "Софія", "Лев", "Марта", "Остап", "Ірина", "Тарас", "Злата", "Назар"]
+DEMO_THEORIES = (
+    "Зверніть увагу на час: він не збігається з показами свідка.",
+    "Можливо, ключова деталь не предмет, а звичка людини, яка його залишила.",
+)
+
+COVER_ASSETS = {
+    "demo-orient-express.png": {
+        "url": "https://vivat.com.ua/storage/1.d/files/f/4/f4ae66de_vbivstvo-u-sxidnomu-ekspresi.png",
+        "source": "https://vivat.com.ua/product/vbyvstvo-u-skhidnomu-ekspresi/",
+        "publisher": "КСД через Vivat",
+    },
+    "demo-sherlock-holmes.jpg": {
+        "url": "https://s.ababahalamaha.com.ua/images/800x800/sherlock-holmes-volume-one.jpg",
+        "source": "https://store.ababahalamaha.com.ua/sherlock-holmes-volume-1",
+        "publisher": "А-БА-БА-ГА-ЛА-МА-ГА",
+    },
+    "demo-surgeon.png": {
+        "url": "https://vivat.com.ua/storage/1.d/files/1/4/14f01e15_1.png",
+        "source": "https://vivat.com.ua/product/khirurh/",
+        "publisher": "КСД через Vivat",
+    },
+}
+
+FEATURED_CASES = {
+    BOOKS[0][0]: {
+        "title": "Купе без слідів",
+        "book_title": "Вбивство у «Східному експресі»",
+        "book_author": "Аґата Крісті",
+        "content": "Після нічної зупинки потяга в засніженому перевалі з купе зникає конверт із квитками. Двері були замкнені зсередини, а на снігу під вікном немає слідів. Провідник чув кроки в коридорі, але бачив лише пасажирів, які стверджують, що не виходили. Яка деталь допоможе встановити, хто міг непомітно потрапити до купе?",
+        "image_filename": "demo-orient-express.png",
+    },
+    BOOKS[1][0]: {
+        "title": "Сліди, що зникли на платформі",
+        "book_title": "Шерлок Голмс: повне видання у двох томах. Том 1",
+        "book_author": "Артур Конан Дойл",
+        "content": "Після крадіжки рукопису на мокрій платформі лишилися сліди лише від одного черевика. Свідок запевняє, що підозрюваний сів у потяг, який того вечора не зупинявся на станції. У кишені чергового знайшли розклад із виправленим часом. Який факт перевірити першим, щоб відділити помилкове свідчення від справжньої підказки?",
+        "image_filename": "demo-sherlock-holmes.jpg",
+    },
+    BOOKS[2][0]: {
+        "title": "Аркуш, якого не торкались",
+        "book_title": "Хірург",
+        "book_author": "Тесс Ґеррітсен",
+        "content": "У лікарняному архіві зник один аркуш із журналу чергувань. Пломба на шафі ціла, а журнал видачі ключів показує трьох працівників. На сусідньому аркуші залишився відбиток рукавички, якої немає серед речових доказів. Яка послідовність перевірок допоможе з'ясувати, коли саме зник документ?",
+        "image_filename": "demo-surgeon.png",
+    },
+}
+
+
+def download_demo_covers():
+    cover_dir = Path(__file__).resolve().parents[1] / "app" / "static" / "uploads" / "cases"
+    cover_dir.mkdir(parents=True, exist_ok=True)
+    for filename, details in COVER_ASSETS.items():
+        destination = cover_dir / filename
+        if destination.is_file():
+            continue
+        try:
+            request = Request(details["url"], headers={"User-Agent": "BookCircle/1.0"})
+            with urlopen(request, timeout=20) as response:
+                data = response.read(8 * 1024 * 1024 + 1)
+            if len(data) > 8 * 1024 * 1024:
+                raise ValueError("cover exceeds 8 MB")
+            with Image.open(BytesIO(data)) as image:
+                image.verify()
+            destination.write_bytes(data)
+        except Exception as error:
+            print(f"Cover download skipped for {filename}: {error}")
 LEGACY_NAMES = ["марко", "софія", "лев", "марта", "остап", "ірина", "тарас", "злата", "назар"]
 
 
 def seed_demo():
+    download_demo_covers()
     users = []
+    demo_posts = []
     for index, name in enumerate(NAMES):
         username = f"{name.lower()}_detective"
         user = db.session.scalar(select(User).where(User.username == username))
@@ -62,14 +134,23 @@ def seed_demo():
     admin.is_admin = True
     for index, data in enumerate(BOOKS):
         title, book_author, genre, difficulty, content = data
-        post = db.session.scalar(select(Post).where(Post.title == title))
+        featured = FEATURED_CASES.get(title)
+        display_title = featured["title"] if featured else title
+        post = db.session.scalar(select(Post).where(Post.title.in_([title, display_title])))
         if post is None:
             author = users[index % len(users)]
-            post = Post(title=title, book_title=title, book_author=book_author, category=genre, difficulty=difficulty, content=f"<p>{content}</p>", author=author.username, author_id=author.id, posted=datetime.utcnow() - timedelta(days=index * 2), has_spoilers=index % 4 == 0, status="solved" if index % 3 == 0 else "open")
+            post = Post(title=display_title, book_title=featured["book_title"] if featured else title, book_author=featured["book_author"] if featured else book_author, category=genre, difficulty=difficulty, content=f"<p>{featured['content'] if featured else content}</p>", image_filename=featured["image_filename"] if featured else None, author=author.username, author_id=author.id, posted=datetime.utcnow() - timedelta(days=index * 2), has_spoilers=index % 4 == 0, status="solved" if index % 3 == 0 else "open")
             db.session.add(post)
             db.session.flush()
-        for n, theory in enumerate(("Зверніть увагу на час: він не збігається з показами свідка.", "Можливо, ключова деталь не предмет, а звичка людини, яка його залишила.")):
-            comment = db.session.scalar(select(Comment).where(Comment.post_id == post.id, Comment.content == theory))
+        if featured:
+            post.title = featured["title"]
+            post.book_title = featured["book_title"]
+            post.book_author = featured["book_author"]
+            post.content = f"<p>{featured['content']}</p>"
+            post.image_filename = featured["image_filename"]
+        demo_posts.append(post)
+        for n, theory in enumerate(DEMO_THEORIES):
+            comment = db.session.scalar(select(Comment).where(Comment.post_id == post.id, Comment.content == f"<p>{theory}</p>"))
             if comment is None:
                 author = users[(index + n + 2) % len(users)]
                 comment = Comment(post_id=post.id, author_id=author.id, content=f"<p>{theory}</p>", created_at=post.posted + timedelta(hours=n + 1))
@@ -84,6 +165,18 @@ def seed_demo():
             db.session.add(tag)
         if tag not in post.tags:
             post.tags.append(tag)
+    demo_user_ids = [user.id for user in users]
+    demo_theory_html = [f"<p>{theory}</p>" for theory in DEMO_THEORIES]
+    for post in demo_posts:
+        seeded_comments = db.session.scalars(select(Comment).where(Comment.post_id == post.id, Comment.author_id.in_(demo_user_ids), Comment.parent_id.is_(None), Comment.content.in_(demo_theory_html)).order_by(Comment.id)).all()
+        grouped_comments = {}
+        for comment in seeded_comments:
+            grouped_comments.setdefault((comment.author_id, comment.content), []).append(comment)
+        for group in grouped_comments.values():
+            keeper = next((comment for comment in group if comment.id == post.solved_comment_id), group[0])
+            for comment in group:
+                if comment.id != keeper.id:
+                    db.session.delete(comment)
     for index, user in enumerate(users[1:], start=1):
         if not db.session.scalar(select(Follow.id).where(Follow.follower_id == user.id, Follow.followed_id == admin.id)):
             db.session.add(Follow(follower_id=user.id, followed_id=admin.id))

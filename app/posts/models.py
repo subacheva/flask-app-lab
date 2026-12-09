@@ -7,6 +7,11 @@ from app.extensions import db
 
 
 POST_CATEGORIES = ("Детектив", "Трилер", "Кримінал", "Таємниця", "Інше")
+COVER_CREDITS = {
+    "demo-orient-express.png": ("КСД / Vivat", "https://vivat.com.ua/product/vbyvstvo-u-skhidnomu-ekspresi/"),
+    "demo-sherlock-holmes.jpg": ("А-БА-БА-ГА-ЛА-МА-ГА", "https://store.ababahalamaha.com.ua/sherlock-holmes-volume-1"),
+    "demo-surgeon.png": ("КСД / Vivat", "https://vivat.com.ua/product/khirurh/"),
+}
 case_tags = Table(
     "post_tags",
     db.metadata,
@@ -44,6 +49,10 @@ class Post(db.Model):
     @property
     def is_solved(self):
         return self.status == "solved"
+
+    @property
+    def cover_credit(self):
+        return COVER_CREDITS.get(self.image_filename)
 
     def __repr__(self):
         return f"<Case {self.id}: {self.title!r}>"
