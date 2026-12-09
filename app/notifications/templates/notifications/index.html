@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="section-heading"><div><p class="eyebrow">Зв’язок із читацьким колом</p><h1 class="editorial-title">Сповіщення</h1></div><form method="post" action="{{ url_for('notifications.mark_all_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-wine">Позначити все прочитаним</button></form></div>
+{% for item in notifications %}<form class="notification-card {{ 'unread' if not item.is_read }}" method="post" action="{{ url_for('notifications.mark_read',notification_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><span>{{ item.message }}<small class="d-block text-secondary">{{ item.created_at.strftime('%d.%m.%Y · %H:%M') }}</small></span><button class="btn btn-sm btn-outline-wine">{{ 'Відкрити' if item.post_id or item.actor_id else 'Прочитати' }}</button></form>{% else %}<div class="empty-state"><h2>Тут поки тихо</h2><p>Нові підписки, теорії та розгадки з’являться тут.</p></div>{% endfor %}
+{% endblock %}

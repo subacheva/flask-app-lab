@@ -11,6 +11,8 @@ __pycache__/
 logs/
 app/products/static/uploads/*
 !app/products/static/uploads/.gitkeep
+app/static/uploads/cases/*
+!app/static/uploads/cases/.gitkeep
 
 instance/
 *.sqlite

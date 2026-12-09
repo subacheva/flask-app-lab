@@ -1,19 +1,15 @@
 <header class="site-header">
-  <nav class="navbar navbar-expand-lg container" aria-label="Головна навігація">
-    <a class="navbar-brand" href="{{ url_for('home') }}">УС<span>.</span></a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Відкрити меню">
-      <span class="navbar-toggler-icon"></span>
-    </button>
+  <nav class="navbar navbar-expand-lg container" aria-label="Основна навігація">
+    <a class="navbar-brand book-brand" href="{{ url_for('home') }}"><span class="brand-mark">К</span> Книжкове коло</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Відкрити меню"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="mainNav">
+      <form class="nav-search ms-lg-4" action="{{ url_for('social.search') }}" method="get"><input name="q" type="search" placeholder="Знайти справу чи детектива" aria-label="Пошук"><button aria-label="Шукати">⌕</button></form>
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Головна</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('resume') }}">Резюме</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('posts.all_posts') }}">Пости</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('products.all_products_page') }}">Товари</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('users.profile') if session.get('username') else url_for('users.login') }}">Профіль</a></li>
-        {% if session.get('username') %}<li class="nav-item"><form method="post" action="{{ url_for('users.logout') }}"><button class="nav-link btn btn-link" type="submit">Вийти</button></form></li>{% else %}<li class="nav-item"><a class="nav-link" href="{{ url_for('users.login') }}">Вхід</a></li>{% endif %}
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('contacts') }}">Контакти</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('users.greetings', name='John', age=30) }}">Користувач</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('posts.all_posts') }}">Справи</a></li><li class="nav-item"><a class="nav-link" href="{{ url_for('social.detectives') }}">Детективи</a></li>
+        {% if current_user.is_authenticated %}
+        <li class="nav-item dropdown"><a class="nav-link dropdown-toggle notification-link" href="{{ url_for('notifications.index') }}" data-bs-toggle="dropdown">Сповіщення{% if unread_notification_count %}<span class="notification-count">{{ unread_notification_count }}</span>{% endif %}</a><div class="dropdown-menu dropdown-menu-end notification-menu">{% for item in recent_notifications %}<form method="post" action="{{ url_for('notifications.mark_read',notification_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dropdown-item text-wrap" type="submit">{{ item.message }}</button></form>{% else %}<span class="dropdown-item-text">Нових повідомлень немає.</span>{% endfor %}<a class="dropdown-item text-wine" href="{{ url_for('notifications.index') }}">Усі сповіщення →</a></div></li><li class="nav-item"><a class="nav-link" href="{{ url_for('social.bookmarks') }}">Збережене</a></li><li class="nav-item"><a class="nav-link" href="{{ url_for('social.profile', username=current_user.username) }}">{{ current_user.username }}</a></li>
+        {% if current_user.is_admin %}<li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Куратор</a></li>{% endif %}<li class="nav-item"><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-link nav-logout" type="submit">Вийти</button></form></li>
+        {% else %}<li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Увійти</a></li><li class="nav-item"><a class="btn btn-wine btn-sm" href="{{ url_for('auth.register') }}">Приєднатися</a></li>{% endif %}
       </ul>
     </div>
   </nav>

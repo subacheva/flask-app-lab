@@ -4,8 +4,11 @@ from app.forms import ContactForm
 
 
 def home():
-    return render_template("homepage.html", title="Головна | Уляна Субачева")
-
+    from sqlalchemy import desc, select
+    from app.extensions import db
+    from app.posts.models import Post
+    featured = db.session.scalars(select(Post).where(Post.is_active.is_(True)).order_by(desc(Post.posted)).limit(3)).all()
+    return render_template("homepage.html", title="???????? ????", featured=featured)
 
 def resume():
     return render_template("resume.html", title="Резюме | Уляна Субачева")

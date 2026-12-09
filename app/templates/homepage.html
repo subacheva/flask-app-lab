@@ -1,12 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="home-card">
-  <p class="eyebrow">Лабораторна робота № 3</p>
-  <h1>Модульна структура Flask</h1>
-  <p>Вітаю! Цей застосунок використовує Flask Blueprints для сторінок користувачів і каталогу товарів.</p>
-  <div class="d-flex flex-wrap gap-3 mt-4">
-    <a class="btn btn-accent" href="{{ url_for('resume') }}">Переглянути резюме</a>
-    <a class="btn btn-outline-dark" href="{{ url_for('products.product_list') }}">Каталог товарів</a>
-  </div>
-</section>
+<section class="club-hero"><div><p class="eyebrow">Літературний детективний клуб</p><h1>Кожна книжка приховує ще одну таємницю.</h1><p>Відкривайте справи за мотивами улюблених детективів, зіставляйте докази й перевіряйте, чия теорія витримає фінальне запитання.</p><div class="d-flex gap-2 flex-wrap mt-4"><a class="btn btn-wine" href="{{ url_for('posts.all_posts') }}">Переглянути справи</a><a class="btn btn-outline-light rounded-pill px-4" href="{{ url_for('auth.register') }}">Приєднатися до кола</a></div></div><div class="hero-side-note">«Найменша деталь іноді важить більше за найгучніше зізнання»</div></section>
+<div class="section-heading"><div><p class="eyebrow">На столі куратора</p><h2>Справи, що чекають на вас</h2></div><a class="text-link" href="{{ url_for('posts.all_posts') }}">Усі справи →</a></div>
+{% if featured %}<div class="case-grid">{% for post in featured %}{% include 'posts/_case_card.html' %}{% endfor %}</div>{% else %}<div class="empty-state"><h2>Клуб ще відкриває першу справу</h2><p>Зареєструйтеся та започаткуйте перше розслідування.</p><a class="btn btn-wine" href="{{ url_for('auth.register') }}">Стати першим детективом</a></div>{% endif %}
+<div class="section-heading mt-5"><div><p class="eyebrow">Коло читачів</p><h2>Книжкова загадка цікавіша разом</h2></div></div><div class="row g-3"><div class="col-md-4"><div class="sidebar-card h-100"><p class="eyebrow">01 · Відкрий справу</p><h3>Задай правильні питання</h3><p>Опиши загадку, додай книжкові деталі й попередь про спойлери.</p></div></div><div class="col-md-4"><div class="sidebar-card h-100"><p class="eyebrow">02 · Зістав докази</p><h3>Висувай власні теорії</h3><p>Обговорюй версії з читачами, відповідай на докази й уподобай найсильнішу думку.</p></div></div><div class="col-md-4"><div class="sidebar-card h-100"><p class="eyebrow">03 · Розкрий справу</p><h3>Знайди правду разом</h3><p>Автор справи позначає переконливу теорію, а клуб дізнається розгадку.</p></div></div></div>
 {% endblock %}
