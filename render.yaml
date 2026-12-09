@@ -3,10 +3,12 @@ services:
     name: flask-app-lab4-subacheva
     runtime: python
     plan: free
-    branch: lab4
+    branch: feature/book-circle
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    startCommand: flask --app run.py db upgrade && flask --app run.py seed-demo && gunicorn --worker-class gthread --workers 1 --threads 100 run:app
     healthCheckPath: /
     envVars:
+      - key: APP_CONFIG
+        value: production
       - key: SECRET_KEY
         generateValue: true
